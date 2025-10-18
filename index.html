@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba Teórica Clase A2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+        }
+        .btn {
+            display: inline-block;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s, transform 0.2s;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        .option-label {
+            display: block;
+            padding: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-label:hover {
+            background-color: #f3f4f6;
+            border-color: #3b82f6;
+        }
+        input[type="radio"]:checked + .option-label {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="max-w-2xl w-full">
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen" class="card text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Prueba Teórica - Licencia Clase A2</h1>
+            <p class="text-gray-600 mb-6">Demuestra tus conocimientos para obtener tu licencia. Tienes que responder 20 preguntas con un máximo de 3 errores para aprobar.</p>
+            <button id="start-btn" class="btn btn-primary w-full sm:w-auto">Comenzar Prueba</button>
+        </div>
+
+        <!-- Pantalla del Cuestionario -->
+        <div id="quiz-screen" class="card hidden">
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-xl font-bold text-gray-800">Pregunta <span id="question-number"></span> de 20</h2>
+                    <span id="progress-bar" class="h-2 bg-blue-500 rounded-full transition-all duration-300"></span>
+                </div>
+                <p id="question-text" class="text-lg text-gray-700"></p>
+            </div>
+            <div id="options-container" class="space-y-4">
+                <!-- Las opciones se generarán aquí -->
+            </div>
+            <div class="mt-8 text-right">
+                <button id="next-btn" class="btn btn-primary">Siguiente Pregunta</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados -->
+        <div id="result-screen" class="card hidden">
+            <h2 class="text-3xl font-bold text-center mb-4">Resultados de la Prueba</h2>
+            <div id="result-summary" class="text-center text-xl mb-6 p-4 rounded-lg">
+                <!-- Mensaje de aprobado/reprobado -->
+            </div>
+            <div class="text-center mb-6 space-x-4">
+                 <span class="font-semibold">Correctas: <span id="correct-count" class="text-green-600"></span></span>
+                 <span class="font-semibold">Incorrectas: <span id="incorrect-count" class="text-red-600"></span></span>
+            </div>
+            <div id="incorrect-answers-container" class="mt-6">
+                <!-- Las respuestas incorrectas se mostrarán aquí -->
+            </div>
+            <div class="mt-8 text-center">
+                <button id="restart-btn" class="btn btn-primary">Volver a Intentar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const allQuestions = [
+            // Fuente: Cuestionario Examen Teórico A1-A2-D-E, Enero 2016 - CONASET
+            // Conducta Vial
+            { q: "¿Qué parte de la vía debe utilizarse exclusivamente al conducir un vehículo?", o: { a: "La berma.", b: "La calzada.", c: "La acera." }, a: "b" },
+            { q: "¿En qué casos puede usted circular por la berma con su vehículo?", o: { a: "Cuando por averías tenga que circular lentamente.", b: "Al estar las pistas ocupadas por otros vehículos.", c: "En ninguno de los casos anteriores." }, a: "c" },
+            { q: "¿Por dónde debe circular con su vehículo por norma general?", o: { a: "Por el centro de la calzada.", b: "Por la izquierda de la calzada.", c: "Por la derecha de la calzada." }, a: "c" },
+            { q: "¿Qué obligación especial le corresponde a usted cuando circula en su vehículo en una vía de doble sentido de tránsito, al enfrentar a otro vehículo que transita en sentido contrario?", o: { a: "Circular por la derecha alejándose del eje de la calzada.", b: "Encender el intermitente.", c: "Reducir la velocidad." }, a: "a" },
+            { q: "¿Qué debe hacer usted al ser adelantado por otro vehículo?", o: { a: "Encender las luces bajas.", b: "Frenar bruscamente.", c: "Mantener su velocidad o disminuirla para permitir el adelantamiento." }, a: "c" },
+            { q: "Al estar las pistas de la calzada demarcadas, ¿por dónde debe circular con su vehículo?", o: { a: "Por el centro de la calzada.", b: "Por la derecha de la calzada, sin considerar las pistas.", c: "Dentro de la franja demarcada para la pista." }, a: "c" },
+            { q: "Al circular por una calzada con varias pistas demarcadas en un sentido de tránsito, para virar a la derecha, ¿qué maniobra debe efectuar?", o: { a: "Acercarse al eje central de la calzada.", b: "Ubicarse en la pista de la derecha de la calzada tan cerca como sea posible de la cuneta o del borde de la misma.", c: "Ubicarse en la pista de la izquierda de la calzada tan cerca como sea posible de la cuneta o del borde de la misma." }, a: "b" },
+            { q: "De poder realizar la maniobra viraje en 'U', ésta se puede hacer en:", o: { a: "Pasos peatonales.", b: "A mitad de cuadra si no está prohibido.", c: "En la intersección." }, a: "b" },
+            { q: "Al encontrarse la calzada húmeda, con hielo o con pavimento resbaladizo por la lluvia, ¿qué debe hacer?", o: { a: "Conducir lenta y suavemente, sin hacer movimientos bruscos con el volante ni con los pedales.", b: "Aumentar la velocidad sin hacer movimientos bruscos con el volante.", c: "Estar atento a frenar." }, a: "a" },
+            { q: "Al aproximarse a una curva con visibilidad reducida, ¿qué debe hacer?", o: { a: "Adaptar la velocidad y ceñirse al borde derecho de la calzada.", b: "Circular por el centro de la calzada.", c: "Disminuir la velocidad hasta detenerse." }, a: "a" },
+            { q: "Si observa que en la parte trasera de un vehículo se encienden las luces blancas, ¿qué indica?", o: { a: "Que el vehículo va a adelantar a otro vehículo.", b: "Que está retrocediendo.", c: "Que está virando a la derecha." }, a: "b" },
+            { q: "¿Qué distancia puede recorrer un vehículo en marcha atrás por la calzada?", o: { a: "100 metros.", b: "150 metros.", c: "Ninguna de las anteriores." }, a: "c" },
+            { q: "Para adelantar, ¿qué norma general debe considerar?", o: { a: "Adelantar por la derecha.", b: "Adelantar por la izquierda.", c: "En zonas rurales adelantar por la berma, al estar el vehículo que antecede detenido." }, a: "b" },
+            { q: "¿Qué maniobra debe realizar, al circular por una vía de dos sentidos, si va a girar hacia la izquierda?", o: { a: "Situarse al costado derecho de la calzada.", b: "Situarse progresivamente al costado derecho del eje o línea central de la vía por donde transita.", c: "Situarse al costado izquierdo de la calzada." }, a: "b" },
+            { q: "Por regla general, ¿cómo debe estacionar su vehículo?", o: { a: "Con dos ruedas sobre la acera.", b: "Sobre la acera.", c: "Al lado derecho en el sentido del tránsito, sobre la calzada." }, a: "c" },
+            { q: "En las vías rurales, por regla general, ¿cómo debe estacionar su vehículo?", o: { a: "Con toda la estructura del vehículo sobre la berma.", b: "Sobre la calzada en el sentido contrario del tránsito.", c: "Longitudinalmente con la mitad del vehículo sobre la berma." }, a: "a" },
+            { q: "¿Puede usted conducir sin licencia?", o: { a: "Sí, en caminos públicos rurales durante el día.", b: "Sí, en lugares de poco tránsito en las vías públicas de la ciudad.", c: "En ninguno de los casos anteriores." }, a: "c" },
+            { q: "Al transitar con su vehículo, usted podrá pasar con luz roja del semáforo:", o: { a: "Si no hay vehículos que pasen con verde.", b: "Si su vehículo es destinado a transporte de pasajeros.", c: "En ningún caso." }, a: "c" },
+            { q: "¿Puede usted conducir un vehículo de distinto tipo a la licencia que posee por la vía pública en alguno de los siguientes casos?", o: { a: "Para efectuar viajes cortos.", b: "En zonas no controladas.", c: "En ninguno de los casos anteriores." }, a: "c" },
+            { q: "¿De qué forma estaciona el vehículo en bajada?", o: { a: "Sólo con freno de mano.", b: "Enganchado en primera marcha.", c: "Con freno de mano y las ruedas delanteras giradas hacia la cuneta." }, a: "c" },
+            { q: "Usted puede conducir su vehículo en las vías públicas:", o: { a: "Sin sistemas de frenos.", b: "Con el mecanismo de la dirección en mal estado.", c: "En ninguno de los casos anteriores." }, a: "c" },
+            { q: "Usted al transitar con su vehículo en las vías rurales, como norma de carácter general, durante la noche debe hacerlo con:", o: { a: "Luces altas.", b: "Luces bajas.", c: "Luces de estacionamiento." }, a: "a" },
+            { q: "Usted al conducir su vehículo durante la noche, por regla general, en la zonas urbanas debe hacerlo con:", o: { a: "Luces de estacionamiento solamente.", b: "Luces altas.", c: "Luces bajas." }, a: "c" },
+            { q: "Usted al conducir su vehículo podrá usar la bocina para:", o: { a: "Apurar al vehículo que le antecede.", b: "Anunciar que estacionará.", c: "Prevenir un accidente, si ello es estrictamente necesario." }, a: "c" },
+            { q: "Si la parte trasera de su vehículo patina hacia un costado usted:", o: { a: "Frena bruscamente.", b: "Gira las ruedas delanteras en el mismo sentido de la patinada.", c: "Gira las ruedas delanteras en sentido contrario a la patinada." }, a: "b" },
+            { q: "Usted al transitar con su vehículo podrá no tener espejo retrovisor interior en los siguientes casos:", o: { a: "Cuando transite a baja velocidad.", b: "Cuando su vehículo es de transporte de carga.", c: "En ninguno de los casos anteriores." }, a: "b" },
+            // Mecánica Diesel
+            { q: "El consumo de combustible y la duración de los motores Diésel son como se indica:", o: { a: "Mayores que en motores a bencina.", b: "Consumo mayor y duración menor que en motores a bencina.", c: "Consumo menor y duración mayor que en motores a bencina." }, a: "c" },
+            { q: "La emisión de monóxido de carbono y el número de revoluciones del motor Diésel son:", o: { a: "Mayores que en motores a bencina.", b: "Iguales que en motores a bencina.", c: "Menores que en el motor a bencina." }, a: "c" },
+            { q: "La ignición de la mezcla se produce:", o: { a: "Con una bujía.", b: "Por la sola compresión del aire.", c: "Por la compresión del aire e inyección del petróleo." }, a: "c" },
+            { q: "Durante la carrera de compresión:", o: { a: "Se comprime la mezcla de aire y petróleo.", b: "Se comprime aire.", c: "Se comprime petróleo pulverizado." }, a: "b" },
+            { q: "Como práctica de conducir, acelerar rápidamente un motor Diésel es:", o: { a: "Conveniente, pues así se produce un menor desgaste de los inyectores.", b: "Inconveniente, pues se produce un mayor desgaste de los anillos.", c: "Inconveniente, pues se produce una combustión incompleta." }, a: "c" },
+            { q: "Los motores Diésel funcionan básicamente con:", o: { a: "Inyectores.", b: "Carburador igual al del motor a bencina.", c: "Un carburador especial." }, a: "a" },
+            { q: "Los filtros de combustible sirven para evitar:", o: { a: "Desgaste de partes vitales del motor.", b: "Ahogamiento del motor.", c: "Humo en el escape." }, a: "a" },
+            // Mecánica Básica
+            { q: "Si el alternador de corriente del vehículo no carga, ¿qué pasa?", o: { a: "El motor deja de funcionar.", b: "Se descarga la batería.", c: "Se produce un desgaste rápido en los electrodos de las bujías." }, a: "b" },
+            { q: "Cuando la rueda del vehículo se calienta, indica:", o: { a: "Pedal de freno llega a fondo.", b: "Roza la balata (pastillas) por estar muy ajustadas.", c: "Falta de líquido de frenos." }, a: "b" },
+            { q: "El nombre que recibe el marcador de revoluciones del motor es:", o: { a: "Manómetro.", b: "Tacómetro.", c: "Pluviómetro." }, a: "b" },
+            { q: "El nivel correcto de electrolito en una batería es:", o: { a: "1 cm. bajo el nivel de las placas.", b: "Al nivel de las placas.", c: "Sobre 1 cm. del nivel de las placas." }, a: "c" },
+            { q: "Si se corta la correa del ventilador:", o: { a: "El motor no funciona.", b: "El motor se calienta.", c: "El motor funciona sólo en baja velocidad." }, a: "b" },
+            { q: "La función del embrague es:", o: { a: "Frenar el motor del vehículo.", b: "Darle fuerza al motor del vehículo.", c: "Conectar y desconectar \"la fuerza\" del motor a la caja de velocidades." }, a: "c" },
+            { q: "Una de las causas de que el motor de arranque no funcione es:", o: { a: "Cables de las bujías desconectados.", b: "Bobina en mal estado.", c: "Bornes de la batería sulfatados." }, a: "c" },
+            { q: "El exceso de inflado en un neumático produce:", o: { a: "Desgaste en los bordes de la banda de rodamiento.", b: "Desgaste en el centro de la banda de rodamiento del neumático.", c: "Deterioro de la válvula de inflado." }, a: "b" },
+            { q: "El desgaste disparejo de los neumáticos delanteros se debe a:", o: { a: "Exceso de velocidad en zonas de curvas.", b: "Exceso de peso en el vehículo.", c: "Deficiente alineación del tren delantero y/o desgaste de amortiguadores." }, a: "c" },
+            { q: "Conducir sin retirar totalmente el pie del pedal de embrague produce:", o: { a: "Desgaste en el motor del vehículo.", b: "Menor fuerza en el motor.", c: "Desgaste prematuro en balata del embrague." }, a: "c" },
+            { q: "La excesiva temperatura en la batería puede deberse a:", o: { a: "Deficiente funcionamiento del regulador de voltaje.", b: "Poca chispa en las bujías.", c: "Demasiada agua destilada." }, a: "a" },
+            { q: "Si con el motor funcionado se enciende la luz roja indicadora de presión de aceite, se debe:", o: { a: "Continuar la marcha.", b: "Detener inmediatamente el vehículo y el motor.", c: "Continuar muy lentamente." }, a: "b" },
+            { q: "Circulando con el vehículo se detecta que el motor se sobrecalienta; ello se puede deber a:", o: { a: "Circuito de refrigeración obstruido.", b: "Insuficiente paso de agua caliente al radiador de la calefacción.", c: "Batería con baja carga." }, a: "a" },
+            { q: "Indique el modo más simple de limpiar los bornes sulfatados de la batería:", o: { a: "Ácido sulfúrico.", b: "Agua con bicarbonato.", c: "Agua destilada." }, a: "b" },
+            { q: "Si durante la marcha del vehículo, se desconecta un cable de bujía:", o: { a: "El motor no funciona.", b: "El motor pierde fuerza.", c: "El motor gira la mitad de las revoluciones normales." }, a: "b" },
+            { q: "En una pendiente (bajada) pronunciada, se debe:", o: { a: "Utilizar permanentemente el freno de pie.", b: "Enganchar en el cambio de velocidad correspondiente.", c: "Presionar el pedal de embrague." }, a: "b" },
+            { q: "Cuando el tubo de escape expele humo \"azul\" significa que el vehículo está:", o: { a: "Mal carburado.", b: "Con motor fuera de punto en el encendido.", c: "Quemando aceite." }, a: "c" },
+            { q: "Si el motor está sobrecalentado por falta de agua en el sistema de refrigeración:", o: { a: "Se le agrega agua lentamente con el motor funcionando.", b: "No se le agrega agua.", c: "Se le agrega agua con el motor detenido." }, a: "a" },
+            { q: "Al subir una cuesta en un cambio de velocidad no adecuado se produce:", o: { a: "Falla en el sistema de frenos.", b: "Falla en la caja de cambios.", c: "Exceso de consumo de combustible." }, a: "c" },
+            { q: "Cuando un neumático delantero tiene baja presión:", o: { a: "La dirección del vehículo tiende hacia un lado.", b: "El motor pierde potencia.", c: "Se sobrecalienta el motor." }, a: "a" },
+            { q: "El que los frenos rocen puede deberse a:", o: { a: "Mala regulación del pedal de freno.", b: "La falta de líquido de freno.", c: "Mala regulación de balatas o pastillas." }, a: "c" },
+            { q: "Para que las bandas de los neumáticos se desgasten en forma pareja se debe efectuar:", o: { a: "Un recauchado cada 10.000 kilómetros.", b: "Una rotación periódica.", c: "Un redibujado cada 15.000 kilómetros." }, a: "b" },
+            { q: "Antes de poner un vehículo en marcha, el conductor debe verificar:", o: { a: "El funcionamiento del tubo de escape.", b: "El funcionamiento del freno, embrague e instrumentos del tablero.", c: "El estado de la carrocería." }, a: "b" },
+            { q: "Lo que recibe la fuerza de la explosión en un motor se denomina:", o: { a: "Pistón.", b: "Biela.", c: "Cigüeñal." }, a: "a" },
+            { q: "La función del filtro de aceite es:", o: { a: "Restituir la viscosidad del aceite.", b: "Retener las partículas gruesas del aceite.", c: "Separar el combustible del aceite." }, a: "b" },
+            { q: "La función del filtro de aire es:", o: { a: "Separar el aire del aceite.", b: "Separar el aire del combustible.", c: "Retener las partículas contenidas en el aire, antes de entrar al carburador." }, a: "c" },
+            { q: "La falta de presión en los neumáticos produce:", o: { a: "Desgaste en el centro de la banda de rodamiento.", b: "Desgaste en los costados de la banda de rodamiento.", c: "Ninguna de las anteriores." }, a: "b" },
+            // Conocimientos Legales y Reglamentarios
+            { q: "¿Cuándo los conductores deben mantenerse atentos a las condiciones de tránsito del momento?", o: { a: "Siempre.", b: "Sólo en días de lluvia y niebla.", c: "Sólo en la noche." }, a: "a" },
+            { q: "Una persona puede manejar un vehículo bajo la influencia del alcohol...", o: { a: "Nunca.", b: "Sólo de día.", c: "Sin estar ebrio." }, a: "a" },
+            { q: "En condiciones normales un vehículo podrá ser conducido marcha atrás sólo:", o: { a: "50 metros.", b: "30 metros.", c: "Para mantener la libre circulación o para incorporarse a ella o estacionar un vehículo." }, a: "c" },
+            { q: "Los vehículos deberán circular por la mitad derecha de la calzada, salvo en el siguiente caso, entre otros:", o: { a: "En circulación rural, cuando la velocidad sea menor a 45 km/h.", b: "En circulación urbana, cuando la velocidad sea menor a 45 km/h.", c: "En la circulación urbana, cuando la calzada está exclusivamente señalizada para el tránsito en un sólo sentido." }, a: "c" },
+            { q: "En vías de doble tránsito, los vehículos que circulen en sentido opuesto, al cruzarse:", o: { a: "Deberán encender las luces bajas.", b: "Deberán señalizar con los brazos.", c: "No pasarán sobre el eje de la calzada, demarcado o imaginario." }, a: "c" },
+            { q: "El conductor de un vehículo puede sobrepasar a otro por la derecha, cuando:", o: { a: "El vehículo de adelante va a virar a la derecha.", b: "El vehículo de adelante va a virar a la izquierda.", c: "Nunca." }, a: "b" },
+            { q: "No se podrá adelantar en el siguiente caso:", o: { a: "Al aproximarse un camión.", b: "Cuando existe eje discontinuo.", c: "Al aproximarse a la cima de una cuesta." }, a: "c" },
+            { q: "¿Cuál es la distancia que debe mantener un conductor con respecto al vehículo de adelante?", o: { a: "30 mts.", b: "100 mts.", c: "Una distancia razonable y prudente." }, a: "c" },
+            { q: "Cuando los vehículos circulan en caravana o convoy, la distancia entre los vehículos será:", o: { a: "Entre 1 a 4 metros.", b: "La suficiente para que cualquier vehículo que los adelante pueda ocupar la vía sin peligro.", c: "Ninguna, no se puede circular en caravana o convoy." }, a: "b" },
+            { q: "¿Qué deberá hacer un conductor al iniciar un viraje a la derecha?", o: { a: "Acercarse lo más a la izquierda posible.", b: "Hacerlo desde la pista central.", c: "Acercarse lo más a la derecha posible." }, a: "c" },
+            { q: "¿Qué deberá hacer un conductor al iniciar un viraje a la izquierda desde una vía de doble tránsito?", o: { a: "Aproximarse al costado derecho del eje o de la línea central de la vía por donde transita.", b: "Ubicarse al lado izquierdo del eje de la calzada.", c: "Acercarse lo más a la derecha posible." }, a: "a" },
+            { q: "Se prohibe efectuar viraje en 'U' en el siguiente caso:", o: { a: "A mitad de cuadra.", b: "A 300 mts. de una curva.", c: "En los pasos de peatones." }, a: "c" },
+            { q: "Para señalizar con el brazo el viraje a la izquierda, se coloca el brazo:", o: { a: "Extendido horizontalmente.", b: "En ángulo recto hacia arriba.", c: "Hacia abajo." }, a: "a" },
+            { q: "Para señalizar con el brazo la disminución de la velocidad o detención del vehículo se debe poner:", o: { a: "El brazo extendido horizontalmente.", b: "El brazo en ángulo recto hacia arriba.", c: "El brazo extendido hacia abajo." }, a: "c" },
+            { q: "¿Cuándo la carga podrá exceder los pesos máximos que las características técnicas del vehículo permitan?", o: { a: "Siempre.", b: "Cuando se pone carga líquida.", c: "Nunca." }, a: "c" },
+            { q: "La carga deberá ser estibada y asegurada de manera que:", o: { a: "Evite todo riesgo de caída desde el vehículo.", b: "No se produzcan robos.", c: "No se deteriore por el sol." }, a: "a" },
+            { q: "¿Cuándo se puede transportar pasajeros en vehículos de carga?", o: { a: "Nunca.", b: "Siempre.", c: "Sólo en casos justificados y adoptando medidas de seguridad adecuadas." }, a: "c" },
+            { q: "El color de las luces que proyecten hacia delante los vehículos debe ser:", o: { a: "Rojas y blancas.", b: "Blancas o amarillas.", c: "Rojas o blancas." }, a: "b" },
+            { q: "¿De qué color deben ser las luces de viraje traseras?", o: { a: "Blancas.", b: "Rojas o amarillas.", c: "Verdes." }, a: "b" },
+            { q: "¿Qué focos o luces se prohíben?", o: { a: "Los neblineros.", b: "Los busca-caminos.", c: "Todos los que induzcan a error en la conducción." }, a: "c" },
+            { q: "Los vehículos deberán llevar encendidas las luces reglamentarias desde:", o: { a: "Media hora antes de la puesta de sol, hasta media hora antes de su salida.", b: "Media hora después de la puesta de sol, hasta media hora antes de su salida.", c: "Ninguna de las anteriores." }, a: "b" },
+            { q: "¿Cuándo se puede hacer uso del aparato sonoro en zona rural?", o: { a: "Sólo en caso necesario.", b: "Al llegar a una curva.", c: "Al entrar a un túnel." }, a: "a" },
+            { q: "Los vehículos que tengan sus neumáticos con las bandas de rodadura desgastadas:", o: { a: "Podrán circular sólo de noche.", b: "Podrán circular sólo en días despejados.", c: "No podrán circular." }, a: "c" },
+            { q: "¿Cuántos sistemas de frenos debe tener un vehículo motorizado?", o: { a: "A lo menos dos, independientes entre sí.", b: "Dos, conectados entre sí.", c: "A lo menos uno." }, a: "a" },
+            { q: "¿Qué tipos de vehículos deben llevar luces amarillas frontales, que indiquen claramente ancho y altura máxima del vehículo?", o: { a: "Todos los vehículos.", b: "Sólo los de carga.", c: "Los vehículos de 2 o más metros de ancho." }, a: "c" },
+            { q: "¿Qué luces debe llevar el vehículo en las vías públicas urbanas?", o: { a: "Luces altas.", b: "Luces bajas.", c: "Cualquier tipo de luz." }, a: "b" },
+            { q: "Cuando se circule de noche por caminos y vías rurales con luces encedidas y no se encuentre próximo ningún otro vehículo, se utilizarán luces:", o: { a: "Altas y bajas.", b: "Altas.", c: "Bajas." }, a: "b" },
+            { q: "¿Qué tipo de luces no se deben usar cuando el vehículo se encuentre en movimiento?", o: { a: "De estacionamiento.", b: "De freno.", c: "De viraje." }, a: "a" },
+            { q: "¿En qué parte del túnel se puede hacer uso del aparato sonoro?", o: { a: "A la entrada.", b: "A la salida.", c: "En ninguna parte." }, a: "c" },
+            { q: "En general, ¿cómo deben ser los sistemas de frenos de un vehículo con remolque, con capacidad de carga superior a 750 kg.?", o: { a: "Independientes, accionados desde el vehículo tractor.", b: "Independientes, accionados desde el remolque.", c: "Ninguna de las anteriores." }, a: "a" },
+            { q: "Si el remolque se desprende del vehículo tractor, ¿cómo deberán accionarse los frenos?", o: { a: "Manualmente.", b: "Automáticamente.", c: "No deberán accionarse." }, a: "b" },
+            { q: "Las características que deben cumplir los vidrios de seguridad en un vehículo son:", o: { a: "Permitir relativa visibilidad desde el interior.", b: "Permitir perfecta visibilidad desde el exterior.", c: "Permitir perfecta visibilidad desde y hacia el interior del vehículo." }, a: "c" },
+            { q: "¿En qué condiciones debe estar la rueda de repuesto?", o: { a: "En buen estado.", b: "Redibujada.", c: "Recauchada lisa." }, a: "a" },
+            { q: "De los siguientes elementos, ¿cuáles deben portarse en los vehículos de locomoción colectiva y de carga?", o: { a: "Sólo botiquín, dos cuñas de seguridad y chaleco reflectante.", b: "Botiquín, dos cuñas de seguridad, triángulo reflectante, extintor (es) de incendio y chaleco reflectante.", c: "Sólo botiquín, dos cuñas de seguridad, chaleco reflectante y extintor (es) de incendio." }, a: "b" },
+            { q: "Adelantamiento es la maniobra efectuada:", o: { a: "Por el costado izquierdo del eje de la calzada.", b: "Por la berma del costado derecho.", c: "Por el costado derecho del eje de la calzada." }, a: "a" },
+            { q: "Cruce regulado es aquel en que existe:", o: { a: "Señal PARE - CEDA EL PASO.", b: "Semáforo intermitente.", c: "Semáforo funcionando normalmente o Carabinero dirigiendo el tránsito." }, a: "c" },
+            { q: "Derecho preferente de paso es:", o: { a: "La prerrogativa de un peatón o conductor de un vehículo para proseguir su marcha.", b: "Virar careciendo de preferencia.", c: "Virar a la izquierda sin detener la marcha." }, a: "a" },
+            { q: "El eje de la calzada es:", o: { a: "La línea perpendicular a la calzada, demarcada o imaginaria que determina las áreas con sentido de tránsito opuesto.", b: "La línea longitudinal a la calzada, demarcada o imaginaria que determina las áreas con sentido de tránsito opuesto.", c: "La línea longitudinal formada por la prolongación de las líneas de edificación." }, a: "b" },
+            { q: "Estacionar es:", o: { a: "Detener momentáneamente un vehículo en la vía pública, con o sin el conductor dentro de él.", b: "Ubicar el vehículo en un lugar determinado.", c: "Paralizar un vehículo en la vía pública, con o sin el conductor, por un período mayor que el necesario para dejar o recibir pasajeros." }, a: "c" },
+            { q: "Intersección es:", o: { a: "El área común de calzadas que no se cruzan o divergen.", b: "El área común de calzadas que se cruzan o convergen.", c: "Ninguna de las anteriores." }, a: "b" },
+            { q: "Línea de detención de vehículos es:", o: { a: "La línea transversal a la calzada, demarcada o imaginaria, ubicada antes de un paso para peatones o de una intersección.", b: "El paso de cebra.", c: "La línea imaginaria ubicada a menos de un metro después del paso de peatones." }, a: "a" },
+            { q: "Paso de peatones es:", o: { a: "La senda de seguridad formada por la prolongación imaginaria o demarcada de las aceras.", b: "La senda formada por la prolongación de las líneas de detención.", c: "La senda de seguridad en la calzada señalizada conforme al reglamento." }, a: "c" },
+            { q: "Sobrepasar es:", o: { a: "Situarse detrás de otro vehículo, sobrepasando el eje de la calzada.", b: "Pasar a otro u otros vehículos en el mismo sentido, sin traspasar el eje de la calzada.", c: "Situarse delante de otro vehículo, traspasando el eje de la calzada." }, a: "b" },
+            { q: "En un cruce no regulado, ¿qué vehículo deberá ceder el derecho preferente de paso?", o: { a: "El que llega primero al cruce.", b: "El de la derecha con respecto al que se acerque por la izquierda.", c: "El de la izquierda con respecto al que se acerque por la derecha." }, a: "c" },
+            { q: "Un conductor, al enfrentar un signo 'PARE', deberá:", o: { a: "Proseguir su marcha.", b: "Detenerse.", c: "Encender luces altas." }, a: "b" },
+            { q: "Un conductor, al enfrentar un signo 'CEDA EL PASO', deberá:", o: { a: "Detenerse siempre.", b: "Seguir a la misma velocidad.", c: "Reducir la velocidad y detenerse si fuese necesario." }, a: "c" },
+            { q: "Un vehículo que se incorpore a la circulación desde un garage particular, carece del derecho preferente de paso:", o: { a: "Cuando el vehículo es un camión.", b: "Siempre.", c: "Ninguna de las anteriores." }, a: "b" },
+            { q: "Cuando se aproxima un vehículo de emergencia haciendo uso de sus señales audibles y visibles en el mismo sentido, el conductor deberá:", o: { a: "Acelerar y circular delante del vehículo de emergencia.", b: "Frenar bruscamente.", c: "Conducir el vehículo lo más a la izquierda o a la derecha posible, con el objeto de despejar la vía." }, a: "c" },
+            { q: "Por regla general, los vehículos deberán estacionarse:", o: { a: "A la derecha de la calzada.", b: "Al centro de la calzada.", c: "A la izquierda de la calzada." }, a: "a" },
+            { q: "Sólo se podrá estacionar al lado izquierdo de la calzada cuando:", o: { a: "La señalización lo permita.", b: "No haya Carabineros en el lugar.", c: "Ninguna de las anteriores." }, a: "a" },
+            { q: "En la carretera, los vehículos deberán estacionarse:", o: { a: "Con la mitad derecha sobre la berma.", b: "Sólo con la parte de atrás sobre la calzada.", c: "Con toda su estructura sobre la berma." }, a: "c" },
+            { q: "¿Cuál es la distancia máxima a la que deben estacionarse los vehículos de la cuneta?", o: { a: "20 cm.", b: "60 cm.", c: "30 cm." }, a: "c" },
+            { q: "¿Qué deberá hacer un conductor al estacionar un vehículo motorizado?", o: { a: "Detener el motor del vehículo.", b: "Frenarlo y detener el motor.", c: "Frenar el vehículo." }, a: "b" },
+            { q: "La distancia mínima entre un vehículo y otro al estacionarse debe ser de:", o: { a: "50 cm.", b: "60 cm.", c: "30 cm." }, a: "b" },
+            { q: "¿A cuántos metros de un grifo para incendio y de un cuartel de bombas se puede estacionar un vehículo?", o: { a: "A menos de 6 metros y 5 metros, respectivamente.", b: "A más de un metro y 3 metros, respectivamente.", c: "A más de 5 metros y 10 metros, respectivamente." }, a: "c" },
+            { q: "¿A cuántos metros de un cruce ferroviario a nivel se puede estacionar?", o: { a: "A más de 5 metros.", b: "A más de 20 metros.", c: "A menos de 20 metros." }, a: "b" },
+            { q: "¿A cuántos metros de una esquina y de un signo PARE - CEDA EL PASO se puede estacionar un vehículo motorizado?", o: { a: "A más de 10 metros, en ambos casos.", b: "A menos de 10 y 5 metros, respectivamente.", c: "A más de 5 y 10 metros, respectivamente." }, a: "a" },
+            { q: "¿Bajo qué condiciones un estacionamiento reservado puede ser ocupado por cualquier vehículo?", o: { a: "Siempre que sea el mismo tipo de vehículo.", b: "Nunca, está totalmente prohibido.", c: "Siempre que el conductor del vehículo permanezca en él y lo retire cuando llegue el vehículo que goce de la reserva." }, a: "c" },
+            { q: "¿Cómo se deberá estacionar un vehículo cuando la vía está en subida?", o: { a: "Con las ruedas delanteras hacia la cuneta.", b: "Con las ruedas traseras hacia la calzada.", c: "Con las ruedas delanteras hacia la calzada." }, a: "c" },
+            { q: "En un accidente, el sólo hecho de la infracción no determina:", o: { a: "La gravedad del accidente.", b: "La responsabilidad civil del infractor.", c: "Ninguna de las anteriores." }, a: "b" },
+            { q: "No estar atento a las condiciones del tránsito, constituye:", o: { a: "Presunción de responsabilidad del conductor.", b: "Causal de cancelación de licencia.", c: "Ninguna de las anteriores." }, a: "a" },
+            { q: "En todo accidente en que se produzcan daños, el o los participantes estarán obligados a:", o: { a: "Huir del sitio del suceso.", b: "Dar cuenta a la autoridad policial más próxima.", c: "Llamar al servicio de ambulancias." }, a: "b" },
+            { q: "Se presumirá culpabilidad del peatón que cruce la calzada en:", o: { a: "El paso de cebra.", b: "Paso de peatones.", c: "Lugar prohibido." }, a: "c" },
+            { q: "Se presumirá culpabilidad del peatón cuando pase por:", o: { a: "Delante de un vehículo detenido habiendo tránsito libre en la vía respectiva.", b: "Detrás del vehículo en movimiento.", c: "Ninguna de las anteriores." }, a: "a" },
+            { q: "La luz verde del semáforo indica:", o: { a: "Prevención.", b: "Precaución.", c: "Paso." }, a: "c" },
+            { q: "La luz amarilla del semáforo indica:", o: { a: "Prevención.", b: "Paso.", c: "Detenerse." }, a: "a" },
+            { q: "¿Qué indica la luz roja del semáforo?", o: { a: "Detención.", b: "Precaución.", c: "Paso." }, a: "a" },
+            { q: "¿Qué condiciones debe tener el cruce para que el vehículo continúe su marcha, no obstante tenga luz verde al frente?", o: { a: "Debe existir previamente luz amarilla.", b: "Debe existir espacio suficiente para no bloquear el cruce.", c: "No tener el paso de cebra demarcado." }, a: "b" },
+            { q: "Los vehículos que enfrenten un semáforo con luz roja y flecha verde, podrán:", o: { a: "Entrar cuidadosamente al cruce sólo para seguir en la dirección indicada en la flecha verde.", b: "Entrar cuidadosamente al cruce para continuar directo.", c: "Ninguna de las anteriores." }, a: "a" },
+            { q: "La luz roja intermitente del semáforo indica:", o: { a: "Precaución.", b: "Prevención.", c: "Ceda el paso." }, a: "c" },
+            { q: "La luz amarilla intermitente del semáforo indica:", o: { a: "Pare.", b: "Peligro.", c: "Ceda el paso." }, a: "b" },
+            { q: "Debe considerarse como velocidad razonable y prudente la que contemple:", o: { a: "La temperatura ambiente.", b: "Sólo el estado del camino.", c: "Los riesgos y peligros presentes y posibles." }, a: "c" },
+            { q: "Velocidad razonable y prudente significa:", o: { a: "La máxima permitida en la vía.", b: "Una velocidad que permita controlar el vehículo cuando sea necesario, para evitar accidentes.", c: "30 km/h." }, a: "b" },
+            { q: "La velocidad más baja a la que se puede circular es:", o: { a: "La que decida el conductor.", b: "20 km/h.", c: "La que no impida el desplazamiento normal y adecuado de los demás vehículos." }, a: "c" },
+            { q: "En el caso de un camión de más de 4.000 kg., la velocidad máxima permitida en una carretera es:", o: { a: "110 km/h", b: "100 km/h.", c: "90 km/h." }, a: "c" },
+            { q: "La velocidad máxima permitida en zonas urbanas para vehículos de carga de peso bruto mayor a 3.860 kg., de transporte escolar y buses es:", o: { a: "70 km/h", b: "60 km/h.", c: "50 km/h." }, a: "c" }
+        ];
+
+        // Elementos del DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // Variables de estado del quiz
+        let currentQuestions = [];
+        let questionIndex = 0;
+        let score = 0;
+        let incorrectAnswers = [];
+        const MAX_QUESTIONS = 20;
+        const MAX_ERRORS = 3;
+
+        // Función para mezclar un array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz() {
+            // Resetear estado
+            questionIndex = 0;
+            score = 0;
+            incorrectAnswers = [];
+            
+            // Mezclar y seleccionar preguntas
+            shuffleArray(allQuestions);
+            currentQuestions = allQuestions.slice(0, MAX_QUESTIONS);
+            
+            // Cambiar de pantalla
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (questionIndex >= currentQuestions.length) {
+                showResults();
+                return;
+            }
+
+            const questionData = currentQuestions[questionIndex];
+            const questionNumberEl = document.getElementById('question-number');
+            const questionTextEl = document.getElementById('question-text');
+            const optionsContainerEl = document.getElementById('options-container');
+            const progressBar = document.getElementById('progress-bar');
+            
+            questionNumberEl.textContent = questionIndex + 1;
+            questionTextEl.textContent = questionData.q;
+            optionsContainerEl.innerHTML = '';
+
+            Object.keys(questionData.o).forEach(key => {
+                const optionText = questionData.o[key];
+                const optionId = `option_${key}`;
+                const optionHTML = `
+                    <div>
+                        <input type="radio" name="option" value="${key}" id="${optionId}" class="sr-only">
+                        <label for="${optionId}" class="option-label">
+                            <span class="font-bold uppercase mr-2">${key})</span> ${optionText}
+                        </label>
+                    </div>
+                `;
+                optionsContainerEl.insertAdjacentHTML('beforeend', optionHTML);
+            });
+            
+            // Actualizar barra de progreso
+            const progressPercentage = ((questionIndex + 1) / MAX_QUESTIONS) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            
+            nextBtn.textContent = (questionIndex === MAX_QUESTIONS - 1) ? 'Finalizar Prueba' : 'Siguiente Pregunta';
+        }
+
+        function handleNextQuestion() {
+            const selectedOption = document.querySelector('input[name="option"]:checked');
+            if (!selectedOption) {
+                // Podríamos mostrar un mensaje, por ahora solo evitamos avanzar.
+                return; 
+            }
+
+            const answer = selectedOption.value;
+            const currentQuestion = currentQuestions[questionIndex];
+
+            if (answer === currentQuestion.a) {
+                score++;
+            } else {
+                incorrectAnswers.push({
+                    question: currentQuestion.q,
+                    options: currentQuestion.o,
+                    correctAnswer: currentQuestion.a,
+                    userAnswer: answer
+                });
+            }
+
+            questionIndex++;
+            displayQuestion();
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const correctCountEl = document.getElementById('correct-count');
+            const incorrectCountEl = document.getElementById('incorrect-count');
+            const resultSummaryEl = document.getElementById('result-summary');
+            const incorrectContainerEl = document.getElementById('incorrect-answers-container');
+
+            const incorrectCount = MAX_QUESTIONS - score;
+            correctCountEl.textContent = score;
+            incorrectCountEl.textContent = incorrectCount;
+
+            if (incorrectCount <= MAX_ERRORS) {
+                resultSummaryEl.innerHTML = '<span class="text-green-600 font-bold">¡Felicitaciones, has APROBADO!</span>';
+                resultSummaryEl.classList.add('bg-green-100');
+                resultSummaryEl.classList.remove('bg-red-100');
+
+            } else {
+                resultSummaryEl.innerHTML = '<span class="text-red-600 font-bold">Has REPROBADO.</span> ¡Sigue practicando!';
+                resultSummaryEl.classList.add('bg-red-100');
+                resultSummaryEl.classList.remove('bg-green-100');
+            }
+            
+            incorrectContainerEl.innerHTML = '';
+            if (incorrectAnswers.length > 0) {
+                 incorrectContainerEl.innerHTML = '<h3 class="text-xl font-bold mb-4 text-gray-800">Respuestas para revisar:</h3>';
+                 incorrectAnswers.forEach(item => {
+                     const correctAnswerText = item.options[item.correctAnswer];
+                     const incorrectAnswerHTML = `
+                        <div class="mb-6 p-4 border border-gray-200 rounded-lg bg-white">
+                            <p class="font-semibold text-gray-700 mb-2">${item.question}</p>
+                            <p class="text-sm text-red-600">Tu respuesta: ${item.options[item.userAnswer]}</p>
+                            <p class="text-sm text-green-600">Respuesta correcta: ${correctAnswerText}</p>
+                        </div>
+                     `;
+                     incorrectContainerEl.insertAdjacentHTML('beforeend', incorrectAnswerHTML);
+                 });
+            }
+        }
+        
+        // Event Listeners
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', handleNextQuestion);
+        restartBtn.addEventListener('click', () => {
+             resultScreen.classList.add('hidden');
+             startScreen.classList.remove('hidden');
+        });
+
+    </script>
+</body>
+</html>
